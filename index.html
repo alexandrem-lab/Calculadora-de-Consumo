@@ -28,12 +28,14 @@ small{font-size:14px;color:var(--soft)}
 header{background:var(--sun);color:#15140f}
 h1{font-size:20px;font-weight:800}
 #money{font-size:clamp(46px,14vw,84px);line-height:1.05;font-weight:800;letter-spacing:-.03em;margin-top:12px;overflow-wrap:anywhere}
+#who{font-size:18px;font-weight:600;overflow-wrap:anywhere}
 #kwh{font-size:22px;font-weight:600}
 .per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:2px solid #15140f;margin-top:18px;padding-top:12px}
 .per b{display:block;font-size:18px;overflow-wrap:anywhere}.per span{font-size:14px;display:block}
 </style>
 <header><div class="in" aria-live="polite">
 <h1>Calculadora de energia</h1>
+<p id="who"></p>
 <p id="money">–</p><p id="kwh"></p>
 <div class="per">
 <div><span>Por hora</span><b id="ph"></b><span id="kh"></span></div>
@@ -69,7 +71,8 @@ input,select{width:100%;background:var(--field);border:1.5px solid var(--line);p
 section{border-top:2px solid var(--ink)}
 #items{list-style:none;margin:16px 0 0;padding:0}
 #items li{padding:14px 0;border-bottom:1px solid var(--line)}
-.top{display:flex;justify-content:space-between;gap:12px;font-weight:800;font-size:18px}
+#items li{cursor:pointer}#items li.on{box-shadow:inset 0 0 0 3px var(--sun);padding:14px 12px;border-radius:8px}
+.top{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;text-align:left;gap:12px;font-weight:800;font-size:18px}
 .top span:first-child{overflow-wrap:anywhere}.top span:last-child{flex:none}
 .bar{height:12px;background:light-dark(#eeeadb,#2d2a20);margin:8px 0}.bar i{display:block;height:100%;background:var(--sun);border-right:3px solid var(--ink)}
 .row{display:flex;gap:8px;margin-top:10px}
@@ -79,6 +82,7 @@ section{border-top:2px solid var(--ink)}
 <section><div class="in"><h2>Aparelhos salvos</h2>
 <p id="ok" role="status"></p>
 <p id="empty">Preencha os dados acima e toque em Salvar aparelho. Ele fica guardado neste navegador, mesmo depois de fechar a página.</p>
+<p id="hint" hidden><small>Toque em um aparelho para abrir os dados dele no topo.</small></p>
 <ul id="items"></ul>
 <div id="undo" hidden><span>Aparelho removido.</span><button class="line" id="undob">Desfazer</button></div>
 <div id="sum" hidden><p id="tot"></p><p id="totk"></p></div>
@@ -116,7 +120,7 @@ const result=()=>{
   $('money').textContent=e?'–':brl(r.mes*t);
   $('kwh').textContent=e?'Aguardando os dados':kw(r.mes)+' por mês';
   [['ph','kh',r.hora],['pd','kd',r.dia],['pa','ka',r.mes*12]].forEach(([a,b,v])=>{$(a).textContent=e?'–':brl(v*t);$(b).textContent=e?'':kw(v)});
-  $('ex').hidden=!S.ex;
+  $('ex').hidden=!S.ex;$('who').textContent=S.cur.nome;
   $('ft').textContent=S.edit===null?'Dados do aparelho':'Editar aparelho';
   $('add').textContent=S.edit===null?'Salvar aparelho':'Salvar alterações';
   $('clear').textContent=S.edit===null?'Limpar campos':'Cancelar edição'};
@@ -124,18 +128,19 @@ const list=()=>{
   const t=num(S.tarifa),ok=!isNaN(t),R=S.list.map(calc),max=Math.max(...R.map(r=>r.mes),0)||1,sum=R.reduce((a,r)=>a+r.mes,0);
   const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
   $('items').replaceChildren(...S.list.map((d,i)=>{
-    const li=el('li'),top=el('div','top'),bar=el('div','bar'),fillb=el('i'),row=el('div','row');
+    const li=el('li'),top=el('button','top'),bar=el('div','bar'),fillb=el('i'),row=el('div','row');
     top.append(el('span','',d.nome),el('span','',ok?brl(R[i].mes*t):'–'));
     fillb.style.width=R[i].mes/max*100+'%';bar.append(fillb);
     const ed=el('button','line','Editar'),rm=el('button','line','Remover');
     ed.setAttribute('aria-label','Editar '+d.nome);rm.setAttribute('aria-label','Remover '+d.nome);
-    ed.onclick=()=>{S.edit=i;S.cur={...d};S.ex=false;fill();all();$('ft').scrollIntoView({block:'start'})};
-    rm.onclick=()=>{gone=[i,d];S.list.splice(i,1);
+    li.className=S.edit===i?'on':'';
+    li.onclick=()=>{S.edit=i;S.cur={...d};S.ex=false;fill();all();window.scrollTo(0,0)};
+    rm.onclick=e=>{e.stopPropagation();gone=[i,d];S.list.splice(i,1);
       if(S.edit===i)S.edit=null;else if(S.edit>i)S.edit--;
       all();$('undob').focus()};
     row.append(ed,rm);
     li.append(top,bar,el('div','',kw(R[i].mes)+' por mês, '+d.uso+' h por dia, '+d.dias+' dias'),row);return li}));
-  $('empty').hidden=!!S.list.length;$('sum').hidden=!S.list.length;$('undo').hidden=!gone;
+  $('empty').hidden=!!S.list.length;$('hint').hidden=!S.list.length;$('sum').hidden=!S.list.length;$('undo').hidden=!gone;
   $('tot').textContent=ok?'Total: '+brl(sum*t)+' por mês':'Informe o valor do kWh';
   $('totk').textContent=kw(sum)+' por mês'+(ok?', '+brl(sum*t*12)+' por ano':'')};
 const all=()=>{result();list();$('ok').textContent='';return save()};
