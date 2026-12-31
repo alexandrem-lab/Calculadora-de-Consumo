@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Calculadora de energia</title>
+<meta name="claude:search" content="Calculadora em português do gasto de energia de aparelhos elétricos. A pessoa informa o consumo em kWh e as horas da etiqueta, o valor do kWh e as horas que pretende usar, e vê o gasto em kWh e em reais por dia, mês e ano. Também soma vários aparelhos em uma lista. Visual amarelo e preto. Também: simulador de conta de luz, calculadora de kWh.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#15140f,#f6f3e6);--soft:light-dark(#5a574b,#b9b4a0);--line:light-dark(#8a8676,#777260);--field:light-dark(#fff,#211f18);--sun:#ffd21f;--red:light-dark(#c4210f,#ff8a78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.in{max-width:760px;margin:auto;padding:24px 16px}
+h1,h2,p{margin:0}h2{font-size:24px;line-height:1.15;font-weight:800}
+button,input,select{font:inherit;color:inherit;min-height:48px;border-radius:8px}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid #2470d8;outline-offset:2px}
+small{font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--sun);color:#15140f}
+h1{font-size:20px;font-weight:800}
+#money{font-size:clamp(46px,14vw,84px);line-height:1.05;font-weight:800;letter-spacing:-.03em;margin-top:12px;overflow-wrap:anywhere}
+#kwh{font-size:22px;font-weight:600}
+.per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:2px solid #15140f;margin-top:18px;padding-top:12px}
+.per b{display:block;font-size:18px;overflow-wrap:anywhere}.per span{font-size:14px;display:block}
+</style>
+<header><div class="in" aria-live="polite">
+<h1>Calculadora de energia</h1>
+<p id="money">–</p><p id="kwh"></p>
+<div class="per">
+<div><span>Por hora</span><b id="ph"></b><span id="kh"></span></div>
+<div><span>Por dia de uso</span><b id="pd"></b><span id="kd"></span></div>
+<div><span>Por ano</span><b id="pa"></b><span id="ka"></span></div>
+</div></div></header>
+
+<style>
+form{display:grid;gap:20px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input,select{width:100%;background:var(--field);border:1.5px solid var(--line);padding:0 12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px}
+.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+#err{color:var(--red);font-weight:600}
+.go{background:var(--ink);color:var(--bg);border:0;padding:0 18px;width:100%}
+.line{background:none;border:1.5px solid var(--line);padding:0 14px}
+.act{display:grid;gap:10px}
+</style>
+<main class="in"><form id="f" autocomplete="off" novalidate>
+<div><h2 id="ft">Dados do aparelho</h2><small id="ex">Valores de exemplo. Troque pelos da sua etiqueta.</small></div>
+<div><label for="nome">Aparelho</label><input id="nome" maxlength="60" placeholder="Ex.: Ar-condicionado"></div>
+<div><label for="cons">Consumo na etiqueta (kWh)</label><div class="two"><input id="cons" inputmode="decimal"><select id="consu" aria-label="Período do consumo"><option value="mes">por mês</option><option value="ano">por ano</option></select></div></div>
+<div><label for="hetq">Horas de uso informadas na etiqueta</label><div class="two"><input id="hetq" inputmode="decimal"><select id="hetqu" aria-label="Período das horas da etiqueta"><option value="dia">por dia</option><option value="mes">por mês</option><option value="ano">por ano</option></select></div><small>Para aparelhos sempre ligados, como geladeira, use 24 por dia.</small></div>
+<div><label for="tarifa">Valor do kWh (R$)</label><input id="tarifa" inputmode="decimal"><small>Na conta de luz, divida o total em reais pelos kWh do mês para incluir os impostos.</small></div>
+<div class="half"><div><label for="uso">Pretendo usar (horas por dia)</label><input id="uso" inputmode="decimal"></div>
+<div><label for="dias">Dias por mês</label><input id="dias" inputmode="decimal"></div></div>
+<p id="err" role="alert" hidden></p>
+<div class="act"><button class="go" id="add">Adicionar à lista</button>
+<button type="button" class="line" id="clear">Limpar campos</button></div>
+</form></main>
+
+<style>
+section{border-top:2px solid var(--ink)}
+#items{list-style:none;margin:16px 0 0;padding:0}
+#items li{padding:14px 0;border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;gap:12px;font-weight:800;font-size:18px}
+.top span:first-child{overflow-wrap:anywhere}.top span:last-child{flex:none}
+.bar{height:12px;background:light-dark(#eeeadb,#2d2a20);margin:8px 0}.bar i{display:block;height:100%;background:var(--sun);border-right:3px solid var(--ink)}
+.row{display:flex;gap:8px;margin-top:10px}
+#tot{font-size:32px;line-height:1.1;font-weight:800;margin-top:20px}
+#undo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+</style>
+<section><div class="in"><h2>Meus aparelhos</h2>
+<p id="empty">Adicione os aparelhos da casa para ver quanto cada um pesa na conta.</p>
+<ul id="items"></ul>
+<div id="undo" hidden><span>Aparelho removido.</span><button class="line" id="undob">Desfazer</button></div>
+<div id="sum" hidden><p id="tot"></p><p id="totk"></p></div>
+<p style="margin-top:20px"><small>Estimativa: consumo da etiqueta ÷ horas da etiqueta × horas que você pretende usar. Mês de 30 dias. O consumo real varia com a potência ajustada, a temperatura e o modo de uso. A lista usa sempre o valor do kWh informado acima.</small></p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='energia-v1';
+const F=['nome','cons','consu','hetq','hetqu','uso','dias'];
+const EX={nome:'Ar-condicionado',cons:'17,1',consu:'mes',hetq:'1',hetqu:'dia',uso:'8',dias:'30'};
+let S={cur:EX,tarifa:'0,95',list:[],edit:null,ex:true},gone=null;
+const num=s=>{s=String(s).replace(/R\$|\s/g,'');
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN};
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const kw=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:n<10?2:1})+' kWh';
+const calc=d=>{
+  const c=num(d.cons)/(d.consu==='ano'?12:1),h=num(d.hetq)*({dia:30,mes:1,ano:1/12})[d.hetqu];
+  const hora=c/h,dia=hora*num(d.uso);return{hora,dia,mes:dia*num(d.dias)}};
+const check=(d,t)=>{
+  const c=num(d.cons),h=num(d.hetq),u=num(d.uso),m=num(d.dias);
+  if([c,h,u,m,num(t)].some(isNaN))return'Preencha todos os campos com números para ver o gasto.';
+  if(h<=0)return'As horas da etiqueta precisam ser maiores que zero.';
+  if(h>({dia:24,mes:744,ano:8784})[d.hetqu])return'As horas da etiqueta não cabem nesse período. Confira se são por dia, por mês ou por ano.';
+  if(u>24)return'O uso pretendido é por dia: no máximo 24 horas.';
+  if(m>31)return'Os dias por mês vão até 31.';
+  return''};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const fill=()=>{F.forEach(k=>$(k).value=S.cur[k]);$('tarifa').value=S.tarifa};
+const result=()=>{
+  const e=check(S.cur,S.tarifa),t=num(S.tarifa),r=calc(S.cur);
+  $('err').hidden=!e;$('err').textContent=e;
+  $('money').textContent=e?'–':brl(r.mes*t);
+  $('kwh').textContent=e?'Aguardando os dados':kw(r.mes)+' por mês';
+  [['ph','kh',r.hora],['pd','kd',r.dia],['pa','ka',r.mes*12]].forEach(([a,b,v])=>{$(a).textContent=e?'–':brl(v*t);$(b).textContent=e?'':kw(v)});
+  $('ex').hidden=!S.ex;
+  $('ft').textContent=S.edit===null?'Dados do aparelho':'Editar aparelho';
+  $('add').textContent=S.edit===null?'Adicionar à lista':'Salvar alterações';
+  $('clear').textContent=S.edit===null?'Limpar campos':'Cancelar edição'};
+const list=()=>{
+  const t=num(S.tarifa),ok=!isNaN(t),R=S.list.map(calc),max=Math.max(...R.map(r=>r.mes),0)||1,sum=R.reduce((a,r)=>a+r.mes,0);
+  const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
+  $('items').replaceChildren(...S.list.map((d,i)=>{
+    const li=el('li'),top=el('div','top'),bar=el('div','bar'),fillb=el('i'),row=el('div','row');
+    top.append(el('span','',d.nome),el('span','',ok?brl(R[i].mes*t):'–'));
+    fillb.style.width=R[i].mes/max*100+'%';bar.append(fillb);
+    const ed=el('button','line','Editar'),rm=el('button','line','Remover');
+    ed.setAttribute('aria-label','Editar '+d.nome);rm.setAttribute('aria-label','Remover '+d.nome);
+    ed.onclick=()=>{S.edit=i;S.cur={...d};S.ex=false;fill();all();$('ft').scrollIntoView({block:'start'})};
+    rm.onclick=()=>{gone=[i,d];S.list.splice(i,1);
+      if(S.edit===i)S.edit=null;else if(S.edit>i)S.edit--;
+      all();$('undob').focus()};
+    row.append(ed,rm);
+    li.append(top,bar,el('div','',kw(R[i].mes)+' por mês, '+d.uso+' h por dia, '+d.dias+' dias'),row);return li}));
+  $('empty').hidden=!!S.list.length;$('sum').hidden=!S.list.length;$('undo').hidden=!gone;
+  $('tot').textContent=ok?'Total: '+brl(sum*t)+' por mês':'Informe o valor do kWh';
+  $('totk').textContent=kw(sum)+' por mês'+(ok?', '+brl(sum*t*12)+' por ano':'')};
+const all=()=>{result();list();save()};
+const blank=()=>{S.cur={nome:'',cons:'',consu:'mes',hetq:'',hetqu:'dia',uso:'',dias:'30'};S.edit=null;S.ex=false;fill()};
+$('f').addEventListener('input',()=>{F.forEach(k=>S.cur={...S.cur,[k]:$(k).value});S.tarifa=$('tarifa').value;S.ex=false;all()});
+$('f').addEventListener('submit',e=>{e.preventDefault();
+  if(check(S.cur,S.tarifa)){$('err').scrollIntoView({block:'center'});return}
+  const d={...S.cur,nome:S.cur.nome.trim()||'Aparelho '+(S.list.length+1)};
+  if(S.edit===null)S.list.push(d);else S.list[S.edit]=d;
+  gone=null;blank();all();$('items').scrollIntoView({block:'center'})});
+$('clear').onclick=()=>{blank();all();$('nome').focus()};
+$('undob').onclick=()=>{if(!gone)return;S.list.splice(gone[0],0,gone[1]);if(S.edit!==null&&S.edit>=gone[0])S.edit++;gone=null;all()};
+const start=d=>{
+  if(!d||!d.cur)try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){d=null}
+  if(d&&d.cur&&Array.isArray(d.list))S=d;
+  fill();all()};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>
